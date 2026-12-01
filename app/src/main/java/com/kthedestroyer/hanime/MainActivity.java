@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
                 fullscreen.setVisibility(View.VISIBLE);
                 web.setVisibility(View.GONE);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                setImmersive(true);
+                setFullscreenBars(true);
             }
             @Override public void onHideCustomView() { exitFullscreen(); }
         });
@@ -102,10 +102,10 @@ public class MainActivity extends Activity {
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        setImmersive(false);
+        setFullscreenBars(false);
     }
 
-    private void setImmersive(boolean on) {
+    private void setFullscreenBars(boolean on) {
         WindowInsetsController c = getWindow().getInsetsController();
         if (c == null) return;
         if (on) {
