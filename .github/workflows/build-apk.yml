@@ -2,8 +2,11 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +17,8 @@ jobs:
         with:
           name: hanime-apk
           path: app/build/outputs/apk/release/app-release.apk
+      - name: Commit APK to branch
+        run: |
+          mkdir -p apk && cp app/build/outputs/apk/release/app-release.apk apk/hanime.apk
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add apk/hanime.apk && git commit -m "Add built APK [skip ci]" && git push
