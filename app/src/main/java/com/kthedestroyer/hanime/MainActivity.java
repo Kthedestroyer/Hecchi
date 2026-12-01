@@ -36,6 +36,19 @@ public class MainActivity extends Activity {
         fullscreen = findViewById(R.id.fullscreen);
         progress = findViewById(R.id.progress);
 
+        // Keep the site clear of the status bar, notch and navigation bar.
+        View root = findViewById(R.id.root);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (customView != null) {
+                v.setPadding(0, 0, 0, 0);
+            } else {
+                android.graphics.Insets i = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+            }
+            return WindowInsets.CONSUMED;
+        });
+
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -80,6 +93,7 @@ public class MainActivity extends Activity {
                 web.setVisibility(View.GONE);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 setFullscreenBars(true);
+                findViewById(R.id.root).requestApplyInsets();
             }
             @Override public void onHideCustomView() { exitFullscreen(); }
         });
@@ -103,6 +117,7 @@ public class MainActivity extends Activity {
         customCallback = null;
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         setFullscreenBars(false);
+        findViewById(R.id.root).requestApplyInsets();
     }
 
     private void setFullscreenBars(boolean on) {
