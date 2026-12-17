@@ -43,6 +43,7 @@ import uy.kohesive.injekt.api.get
 fun BottomLeftPlayerControls(
     playbackSpeed: Float,
     currentChapter: Segment?,
+    showTouchControls: Boolean,
     onLockControls: () -> Unit,
     onCycleRotation: () -> Unit,
     onPlaybackSpeedChange: (Float) -> Unit,
@@ -55,14 +56,16 @@ fun BottomLeftPlayerControls(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ControlsButton(
-            Icons.Default.LockOpen,
-            onClick = onLockControls,
-        )
-        ControlsButton(
-            icon = Icons.Default.ScreenRotation,
-            onClick = onCycleRotation,
-        )
+        if (showTouchControls) {
+            ControlsButton(
+                Icons.Default.LockOpen,
+                onClick = onLockControls,
+            )
+            ControlsButton(
+                icon = Icons.Default.ScreenRotation,
+                onClick = onCycleRotation,
+            )
+        }
         ControlsButton(
             text = stringResource(AYMR.strings.player_speed, playbackSpeed),
             onClick = {

@@ -43,6 +43,7 @@ import android.util.Rational
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.ui.Modifier
@@ -81,6 +82,7 @@ import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
+import eu.kanade.tachiyomi.util.system.isTelevision
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
@@ -120,6 +122,11 @@ class PlayerActivity : BaseActivity() {
     val player by lazy { binding.player }
     val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
     val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+
+    private val isTv by lazy { isTelevision() }
+
+    /** Key that was handled on press, its repeats and release must not reach the controls that just appeared. */
+    private var heldRemoteKey: Int? = null
 
     private var mediaSession: MediaSession? = null
     private val gesturePreferences: GesturePreferences by lazy { viewModel.gesturePreferences }
@@ -172,6 +179,8 @@ class PlayerActivity : BaseActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
         }
+
+        private const val SEEK_REPEAT_INTERVAL = 3
 
         internal const val MPV_DIR = "mpv"
         private const val MPV_FONTS_DIR = "fonts"
@@ -235,6 +244,17 @@ class PlayerActivity : BaseActivity() {
         registerSecureActivity(this)
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+
+        if (isTv) {
+            // Back closes the controls first, then the player
+            onBackPressedDispatcher.addCallback(this) {
+                if (viewModel.controlsShown.value) {
+                    viewModel.hideControls()
+                } else {
+                    finish()
+                }
+            }
+        }
 
         setupPlayerMPV()
         setupPlayerAudio()
@@ -364,7 +384,7 @@ class PlayerActivity : BaseActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (isPipSupportedAndEnabled && player.paused == false && playerPreferences.pipOnExit().get()) {
+        if (!isTv && isPipSupportedAndEnabled && player.paused == false && playerPreferences.pipOnExit().get()) {
             if (viewModel.sheetShown.value == Sheets.None &&
                 viewModel.panelShown.value == Panels.None &&
                 viewModel.dialogShown.value == Dialogs.None
@@ -851,7 +871,115 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isTv && handleRemoteKey(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Remote control behaviour. While the controls are hidden the remote drives the video directly,
+     * once they are visible the arrow keys move between the buttons.
+     *
+     * @return whether the event was consumed.
+     */
+    private fun handleRemoteKey(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        val isFirstPress = isDown && event.repeatCount == 0
+
+        if (heldRemoteKey == keyCode && !isFirstPress) {
+            if (isDown) {
+                // Holding left or right keeps seeking
+                if (!viewModel.controlsShown.value && event.repeatCount % SEEK_REPEAT_INTERVAL == 0) {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> viewModel.leftSeek()
+                        KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> viewModel.rightSeek()
+                    }
+                }
+            } else {
+                heldRemoteKey = null
+            }
+            return true
+        }
+        if (!isFirstPress) return false
+
+        val action: (() -> Unit)? = getMediaKeyAction(keyCode) ?: getHiddenControlsKeyAction(keyCode)
+        if (action == null) {
+            if (viewModel.controlsShown.value) viewModel.onRemoteInteraction()
+            return false
+        }
+        heldRemoteKey = keyCode
+        action()
+        return true
+    }
+
+    /** Keys that do the same thing whatever is on screen. */
+    private fun getMediaKeyAction(keyCode: Int): (() -> Unit)? = when (keyCode) {
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> viewModel::pauseUnpause
+        KeyEvent.KEYCODE_MEDIA_PLAY -> viewModel::unpause
+        KeyEvent.KEYCODE_MEDIA_PAUSE -> viewModel::pause
+        KeyEvent.KEYCODE_MEDIA_REWIND -> viewModel::leftSeek
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> viewModel::rightSeek
+        KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_CHANNEL_UP -> {
+            { if (viewModel.hasNextEpisode.value) viewModel.changeEpisode(false) }
+        }
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+            { if (viewModel.hasPreviousEpisode.value) viewModel.changeEpisode(true) }
+        }
+        KeyEvent.KEYCODE_CAPTIONS -> {
+            { viewModel.showSheet(Sheets.SubtitleTracks) }
+        }
+        KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> {
+            { viewModel.showSheet(Sheets.AudioTracks) }
+        }
+        else -> null
+    }
+
+    private fun getHiddenControlsKeyAction(keyCode: Int): (() -> Unit)? {
+        val isVideoOnly = !viewModel.controlsShown.value &&
+            viewModel.sheetShown.value == Sheets.None &&
+            viewModel.panelShown.value == Panels.None &&
+            viewModel.dialogShown.value == Dialogs.None
+        if (!isVideoOnly) return null
+
+        return when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_BUTTON_A,
+            -> {
+                {
+                    viewModel.pauseUnpause()
+                    viewModel.showControls()
+                }
+            }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> viewModel::showControls
+            KeyEvent.KEYCODE_DPAD_LEFT -> viewModel::leftSeek
+            KeyEvent.KEYCODE_DPAD_RIGHT -> viewModel::rightSeek
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> {
+                { viewModel.showSheet(Sheets.More) }
+            }
+            else -> null
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (isTv) {
+            when (keyCode) {
+                // The television or soundbar handles its own volume
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_MUTE,
+                // Only gets here when there's nothing further to focus in that direction
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_BACK,
+                -> return super.onKeyDown(keyCode, event)
+            }
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 viewModel.changeVolumeBy(1)
@@ -879,6 +1007,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (isTv) return super.onKeyUp(keyCode, event)
         if (player.onKey(event!!)) return true
         return super.onKeyUp(keyCode, event)
     }

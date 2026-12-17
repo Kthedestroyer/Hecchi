@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
@@ -142,7 +144,7 @@ fun FilledControlsButton(
     Box(
         modifier = modifier.padding(end = MaterialTheme.padding.small),
     ) {
-        Button(onClick = {}) {
+        Button(onClick = {}, modifier = Modifier.focusProperties { canFocus = false }) {
             Text(text = text)
         }
         Box(
@@ -155,7 +157,7 @@ fun FilledControlsButton(
                     },
                     onLongClick = onLongClick,
                     interactionSource = interactionSource,
-                    indication = null,
+                    indication = LocalIndication.current,
                 ),
         )
     }

@@ -681,6 +681,15 @@ class PlayerViewModel @JvmOverloads constructor(
         _controlsShown.update { false }
     }
 
+    /**
+     * Bumped on every remote key press, so the controls don't disappear while they are being used.
+     */
+    val remoteInteraction = MutableStateFlow(0)
+
+    fun onRemoteInteraction() {
+        remoteInteraction.update { it + 1 }
+    }
+
     fun hideSeekBar() {
         _seekBarShown.update { false }
     }

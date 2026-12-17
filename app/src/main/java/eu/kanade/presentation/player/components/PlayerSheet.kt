@@ -24,6 +24,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -53,6 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -60,11 +64,14 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.util.system.isTelevision
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -72,6 +79,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val sheetAnimationSpec = tween<Float>(350)
+private const val FOCUS_DELAY_MS = 150L
 
 @Composable
 fun PlayerSheet(
@@ -125,8 +133,19 @@ fun PlayerSheet(
             }
         }
     }
+    val context = LocalContext.current
+    val isTv = remember { context.isTelevision() }
+    val contentFocus = remember { FocusRequester() }
+    if (isTv) {
+        LaunchedEffect(Unit) {
+            delay(FOCUS_DELAY_MS)
+            runCatching { contentFocus.requestFocus() }
+        }
+    }
     Box(
         modifier = Modifier
+            // The remote should only ever land on the content of the sheet
+            .focusProperties { canFocus = !isTv }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -146,6 +165,7 @@ fun PlayerSheet(
         Surface(
             modifier = Modifier
                 .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
+                .focusProperties { canFocus = !isTv }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -181,7 +201,13 @@ fun PlayerSheet(
                     enabled = anchoredDraggableState.targetValue == 0,
                     onBack = internalOnDismissRequest,
                 )
-                content()
+                Box(
+                    modifier = Modifier
+                        .focusRequester(contentFocus)
+                        .focusGroup(),
+                ) {
+                    content()
+                }
             },
         )
 

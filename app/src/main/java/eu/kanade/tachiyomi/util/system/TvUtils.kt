@@ -43,3 +43,13 @@ fun isTvBox(context: Context): Boolean {
     // Default: No TV - use SAF
     return false
 }
+
+/**
+ * Whether the app is running on an actual television (Android TV, Google TV or Fire TV).
+ *
+ * Stricter than [isTvBox], which also guesses from missing system apps.
+ */
+fun Context.isTelevision(): Boolean {
+    return packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+        getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+}

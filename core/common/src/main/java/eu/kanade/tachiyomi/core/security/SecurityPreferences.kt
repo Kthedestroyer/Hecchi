@@ -12,6 +12,13 @@ class SecurityPreferences(
 
     fun useAuthenticator() = preferenceStore.getBoolean("use_biometric_lock", false)
 
+    /**
+     * Salted hash of the in-app PIN, empty when no PIN is set. App state so it never ends up in backups.
+     */
+    fun pinLock() = preferenceStore.getString(Preference.appStateKey("tv_pin_lock"), "")
+
+    fun isLockEnabled() = useAuthenticator().get() || pinLock().get().isNotEmpty()
+
     fun lockAppAfter() = preferenceStore.getInt("lock_app_after", 0)
 
     fun secureScreen() = preferenceStore.getEnum("secure_screen_v2", SecureScreenMode.INCOGNITO)

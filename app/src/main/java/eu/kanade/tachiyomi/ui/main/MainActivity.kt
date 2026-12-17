@@ -213,7 +213,7 @@ class MainActivity : BaseActivity() {
                         handleIntentAction(intent, navigator)
 
                         // Reset Incognito Mode on relaunch
-                        preferences.incognitoMode().set(false)
+                        preferences.incognitoMode().set(preferences.incognitoOnLaunch().get())
                     }
                 }
                 LaunchedEffect(navigator.lastItem) {

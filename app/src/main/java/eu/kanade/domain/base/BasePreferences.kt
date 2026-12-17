@@ -20,6 +20,8 @@ class BasePreferences(
 
     fun incognitoMode() = preferenceStore.getBoolean(Preference.appStateKey("incognito_mode"), false)
 
+    fun incognitoOnLaunch() = preferenceStore.getBoolean("incognito_on_launch", true)
+
     fun extensionInstaller() = ExtensionInstallerPreference(context, preferenceStore)
 
     fun deviceHasPip() = context.packageManager.hasSystemFeature(

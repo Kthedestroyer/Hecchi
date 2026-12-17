@@ -62,6 +62,7 @@ fun MiddlePlayerControls(
     enter: EnterTransition,
     exit: ExitTransition,
     modifier: Modifier = Modifier,
+    playButtonModifier: Modifier = Modifier,
 ) {
     Row(
         modifier,
@@ -111,7 +112,7 @@ fun MiddlePlayerControls(
                 ) {
                     Image(
                         painter = rememberAnimatedVectorPainter(icon, !paused),
-                        modifier = Modifier
+                        modifier = playButtonModifier
                             .size(96.dp)
                             .clip(CircleShape)
                             .clickable(

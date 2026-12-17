@@ -17,7 +17,9 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -32,11 +34,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,7 +90,11 @@ fun SeekbarWithTimers(
     durationTimerOnCLick: () -> Unit,
     chapters: ImmutableList<Segment>,
     modifier: Modifier = Modifier,
+    onRemoteSeek: ((forward: Boolean) -> Unit)? = null,
 ) {
+    // With a remote the whole bar is a single stop, left and right scrub through the video
+    val childFocus = Modifier.focusProperties { canFocus = onRemoteSeek == null }
+    var remoteFocused by remember { mutableStateOf(false) }
     var internalSeekPosition by remember { mutableFloatStateOf(0f) }
     val position = if (isGestureSeeking) {
         seekPosition
@@ -92,7 +106,31 @@ fun SeekbarWithTimers(
 
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Row(
-        modifier = modifier.height(48.dp),
+        modifier = modifier
+            .height(48.dp)
+            .then(
+                if (onRemoteSeek != null) {
+                    Modifier
+                        .onFocusChanged { remoteFocused = it.isFocused }
+                        .border(
+                            width = 2.dp,
+                            color = if (remoteFocused) Color.White else Color.Transparent,
+                            shape = MaterialTheme.shapes.medium,
+                        )
+                        .onKeyEvent { event ->
+                            val forward = when (event.key) {
+                                Key.DirectionLeft -> false
+                                Key.DirectionRight -> true
+                                else -> return@onKeyEvent false
+                            }
+                            if (event.type == KeyEventType.KeyDown) onRemoteSeek(forward)
+                            true
+                        }
+                        .focusable()
+                } else {
+                    Modifier
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
@@ -103,7 +141,7 @@ fun SeekbarWithTimers(
                 clickEvent()
                 positionTimerOnClick()
             },
-            modifier = Modifier.width(92.dp),
+            modifier = childFocus.width(92.dp),
         )
         Seeker(
             value = position.coerceIn(0f, duration),
@@ -127,7 +165,7 @@ fun SeekbarWithTimers(
                     } +
                         it
                 },
-            modifier = Modifier.weight(1f),
+            modifier = childFocus.weight(1f),
             colors = SeekerDefaults.seekerColors(
                 progressColor = MaterialTheme.colorScheme.primary,
                 thumbColor = MaterialTheme.colorScheme.primary,
@@ -142,7 +180,7 @@ fun SeekbarWithTimers(
                 clickEvent()
                 durationTimerOnCLick()
             },
-            modifier = Modifier.width(92.dp),
+            modifier = childFocus.width(92.dp),
         )
     }
 }

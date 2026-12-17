@@ -49,6 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +80,7 @@ import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
+import eu.kanade.tachiyomi.util.system.isTelevision
 import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -87,6 +91,8 @@ import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+
+private const val FOCUS_DELAY_MS = 80L
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -124,6 +130,25 @@ fun PlayerControls(
     val playerTimeToDisappear by playerPreferences.playerTimeToDisappear().collectAsState()
     var resetControls by remember { mutableStateOf(true) }
 
+    val context = LocalContext.current
+    val isTv = remember { context.isTelevision() }
+    val remoteInteraction by viewModel.remoteInteraction.collectAsState()
+    val playButtonFocus = remember { FocusRequester() }
+    val unlockButtonFocus = remember { FocusRequester() }
+    var controlsHaveFocus by remember { mutableStateOf(false) }
+    if (isTv) {
+        // Start on play/pause whenever the controls show up or the focused button went away
+        LaunchedEffect(controlsShown, areControlsLocked, isLoading, isLoadingEpisode) {
+            if (!controlsShown) return@LaunchedEffect
+            delay(FOCUS_DELAY_MS)
+            if (!controlsHaveFocus) {
+                runCatching {
+                    (if (areControlsLocked) unlockButtonFocus else playButtonFocus).requestFocus()
+                }
+            }
+        }
+    }
+
     val customButtons by viewModel.customButtons.collectAsState()
     val customButton by viewModel.primaryButton.collectAsState()
 
@@ -136,6 +161,7 @@ fun PlayerControls(
         paused,
         isSeeking,
         resetControls,
+        remoteInteraction,
     ) {
         if (controlsShown && !paused && !isSeeking) {
             delay(playerTimeToDisappear.toLong())
@@ -164,6 +190,7 @@ fun PlayerControls(
             ConstraintLayout(
                 modifier = modifier
                     .fillMaxSize()
+                    .onFocusChanged { controlsHaveFocus = it.hasFocus }
                     .background(
                         Brush.verticalGradient(
                             Pair(0f, Color.Black),
@@ -331,6 +358,7 @@ fun PlayerControls(
                     ControlsButton(
                         Icons.Filled.Lock,
                         onClick = { viewModel.unlockControls() },
+                        modifier = Modifier.focusRequester(unlockButtonFocus),
                     )
                 }
                 AnimatedVisibility(
@@ -361,6 +389,7 @@ fun PlayerControls(
                         paused = paused,
                         gestureSeekAmount = gestureSeekAmount,
                         onPlayPauseClick = viewModel::pauseUnpause,
+                        playButtonModifier = Modifier.focusRequester(playButtonFocus),
                         enter = fadeIn(playerControlsEnterAnimationSpec()),
                         exit = fadeOut(playerControlsExitAnimationSpec()),
                     )
@@ -407,6 +436,11 @@ fun PlayerControls(
                         durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
                         positionTimerOnClick = {},
                         chapters = chapters,
+                        onRemoteSeek = if (isTv) {
+                            { forward -> if (forward) viewModel.rightSeek() else viewModel.leftSeek() }
+                        } else {
+                            null
+                        },
                     )
                 }
 
@@ -503,7 +537,7 @@ fun PlayerControls(
                         customButtonTitle = customButtonTitle,
                         skipIntroButton = skipIntroButton,
                         onPressSkipIntroButton = viewModel::onSkipIntro,
-                        isPipAvailable = activity.isPipSupportedAndEnabled,
+                        isPipAvailable = !isTv && activity.isPipSupportedAndEnabled,
                         onPipClick = {
                             if (!viewModel.isLoadingEpisode.value) {
                                 activity.enterPictureInPictureMode(activity.createPipParams())
@@ -546,6 +580,7 @@ fun PlayerControls(
                     BottomLeftPlayerControls(
                         playbackSpeed,
                         currentChapter = currentChapter?.toSegment(),
+                        showTouchControls = !isTv,
                         onLockControls = viewModel::lockControls,
                         onCycleRotation = viewModel::cycleScreenRotations,
                         onPlaybackSpeedChange = {

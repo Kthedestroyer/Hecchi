@@ -78,12 +78,14 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
-            item {
-                TextPreferenceWidget(
-                    title = navStyle.moreTab.options.title,
-                    icon = navStyle.moreIcon,
-                    onPreferenceClick = onClickAlt,
-                )
+            if (navStyle != NavStyle.MOVE_MANGA_TO_MORE) {
+                item {
+                    TextPreferenceWidget(
+                        title = navStyle.moreTab.options.title,
+                        icon = navStyle.moreIcon,
+                        onPreferenceClick = onClickAlt,
+                    )
+                }
             }
 
             item {

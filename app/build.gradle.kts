@@ -17,10 +17,10 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "xyz.jmir.tachiyomi.mi"
+        applicationId = "io.github.kthedestroyer.tvyomi"
 
         versionCode = 132
-        versionName = "0.18.2.1"
+        versionName = "0.18.2.1-tv1"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
@@ -62,9 +62,6 @@ android {
         create("preview") {
             initWith(release)
 
-            applicationIdSuffix = ".debug"
-
-            versionNameSuffix = debug.versionNameSuffix
             signingConfig = debug.signingConfig
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
@@ -83,11 +80,6 @@ android {
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
         }
-    }
-
-    sourceSets {
-        getByName("preview").res.srcDirs("src/debug/res")
-        getByName("benchmark").res.srcDirs("src/debug/res")
     }
 
     splits {

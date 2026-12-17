@@ -1,12 +1,16 @@
 package eu.kanade.presentation.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.ui.UiPreferences
@@ -31,6 +35,7 @@ import eu.kanade.presentation.theme.colorscheme.TealTurqoiseColorScheme
 import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.presentation.tv.TvFocusIndication
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -63,8 +68,14 @@ private fun BaseTachiyomiTheme(
 ) {
     MaterialTheme(
         colorScheme = getThemeColorScheme(appTheme, isAmoled),
-        content = content,
-    )
+    ) {
+        val focusColor = MaterialTheme.colorScheme.primary
+        CompositionLocalProvider(
+            LocalIndication provides remember(focusColor) { TvFocusIndication(focusColor) },
+            LocalRippleConfiguration provides tvRippleConfiguration,
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -86,13 +97,25 @@ private fun getThemeColorScheme(
 }
 
 private const val RIPPLE_DRAGGED_ALPHA = .1f
-private const val RIPPLE_FOCUSED_ALPHA = .1f
+private const val RIPPLE_FOCUSED_ALPHA = .35f
 private const val RIPPLE_HOVERED_ALPHA = .1f
 private const val RIPPLE_PRESSED_ALPHA = .1f
 
+/**
+ * Makes the focused state of Material buttons, tabs and menus visible from a distance.
+ */
+private val tvRippleConfiguration = RippleConfiguration(
+    rippleAlpha = RippleAlpha(
+        draggedAlpha = RIPPLE_DRAGGED_ALPHA,
+        focusedAlpha = RIPPLE_FOCUSED_ALPHA,
+        hoveredAlpha = RIPPLE_HOVERED_ALPHA,
+        pressedAlpha = RIPPLE_PRESSED_ALPHA,
+    ),
+)
+
 val playerRippleConfiguration
     @Composable get() = RippleConfiguration(
-        color = if (isSystemInDarkTheme()) Color.White else Color.Black,
+        color = Color.White,
         rippleAlpha = RippleAlpha(
             draggedAlpha = RIPPLE_DRAGGED_ALPHA,
             focusedAlpha = RIPPLE_FOCUSED_ALPHA,

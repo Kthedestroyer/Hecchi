@@ -175,11 +175,7 @@ object HomeScreen : Screen() {
                             is Tab.History -> HistoriesTab
                             is Tab.Browse -> {
                                 if (it.toExtensions) {
-                                    if (!it.anime) {
-                                        BrowseTab.showExtension()
-                                    } else {
-                                        BrowseTab.showAnimeExtension()
-                                    }
+                                    BrowseTab.showAnimeExtension()
                                 }
                                 BrowseTab
                             }

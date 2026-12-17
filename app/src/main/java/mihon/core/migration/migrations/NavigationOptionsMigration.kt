@@ -21,12 +21,11 @@ class NavigationOptionsMigration : Migration {
 
         val bottomNavStyle = preferenceStore.getInt("bottom_nav_style", 0)
 
-        val isDefaultTabManga = preferenceStore.getBoolean("default_home_tab_library", false)
         prefs.edit {
             remove("bottom_nav_style")
             remove("default_home_tab_library")
 
-            val startScreen = if (isDefaultTabManga.get()) StartScreen.MANGA else StartScreen.ANIME
+            val startScreen = StartScreen.HOME
             val navStyle = when (bottomNavStyle.get()) {
                 0 -> NavStyle.MOVE_HISTORY_TO_MORE
                 1 -> NavStyle.MOVE_UPDATES_TO_MORE

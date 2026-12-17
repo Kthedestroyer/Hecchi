@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
+import eu.kanade.tachiyomi.ui.tv.TvHomeTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import tachiyomi.i18n.aniyomi.AYMR
 
@@ -40,8 +41,8 @@ enum class NavStyle(
     val tabs: List<Tab>
         get() {
             return mutableListOf(
+                TvHomeTab,
                 AnimeLibraryTab,
-                MangaLibraryTab,
                 UpdatesTab,
                 HistoriesTab,
                 BrowseTab,

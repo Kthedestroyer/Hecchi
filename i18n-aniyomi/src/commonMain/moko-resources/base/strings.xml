@@ -612,4 +612,28 @@
     <string name="pref_download_fillermarked_items">Allow downloading of fillermarked episodes</string>
     <string name="show_episode_previews">Episode thumbnails</string>
     <string name="show_episode_summaries">Episode summaries</string>
+
+    <!-- TV -->
+    <string name="tv_home">Home</string>
+    <string name="tv_search">Search</string>
+    <string name="tv_browse">Browse sources</string>
+    <string name="tv_continue_watching">Continue watching</string>
+    <string name="tv_unwatched">Unwatched episodes</string>
+    <string name="tv_recently_added">Recently added</string>
+    <string name="tv_episode_number">Episode %1$s</string>
+    <string name="tv_unwatched_count">%1$d unwatched</string>
+    <string name="tv_incognito_on">Incognito: on</string>
+    <string name="tv_incognito_off">Incognito: off</string>
+    <string name="tv_incognito_hint">Incognito is on, so what you watch isn\'t saved. Turn it off to use Continue watching.</string>
+    <string name="tv_empty_hint">Nothing here yet. Open Browse sources to find something to add to your library.</string>
+    <string name="tv_pin_set">Set a PIN</string>
+    <string name="tv_pin_remove">Remove the PIN</string>
+    <string name="tv_pin_summary">Ask for a 4 to 8 digit PIN when opening the app. If you forget it, clear the app\'s data to start over.</string>
+    <string name="tv_pin_enter">Enter your PIN</string>
+    <string name="tv_pin_choose">Choose a PIN (4 to 8 digits)</string>
+    <string name="tv_pin_repeat">Enter it again</string>
+    <string name="tv_pin_wrong">Wrong PIN</string>
+    <string name="tv_pin_mismatch">The PINs didn\'t match, try again</string>
+    <string name="tv_incognito_on_launch">Start in incognito mode</string>
+    <string name="tv_incognito_on_launch_summary">Turns incognito on every time the app is opened</string>
 </resources>

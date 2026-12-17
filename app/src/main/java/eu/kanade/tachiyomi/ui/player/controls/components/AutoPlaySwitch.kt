@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.player.controls.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -66,7 +67,7 @@ fun AutoPlaySwitch(
     Box(
         modifier = modifier.clickable(
             interactionSource = interactionSource,
-            indication = null,
+            indication = LocalIndication.current,
         ) {
             clickEvent()
             onToggleAutoPlay(!isChecked)
