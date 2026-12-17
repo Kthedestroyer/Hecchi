@@ -40,7 +40,7 @@ class AppUpdateChecker {
     }
 }
 
-const val GITHUB_REPO = "Kthedestroyer/TVyomi"
+const val GITHUB_REPO = "Kthedestroyer/Hecchi"
 
 val RELEASE_TAG: String by lazy {
     if (isPreviewBuildType) {

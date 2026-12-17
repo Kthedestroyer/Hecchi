@@ -189,7 +189,7 @@ object AboutScreen : Screen() {
                         LinkIcon(
                             label = "GitHub",
                             icon = CustomIcons.Github,
-                            url = "https://github.com/Kthedestroyer/TVyomi",
+                            url = "https://github.com/Kthedestroyer/Hecchi/tree/tvyomi",
                         )
                     }
                 }
