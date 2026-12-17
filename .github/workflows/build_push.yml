@@ -56,7 +56,7 @@ jobs:
           fi
 
       - name: Build app
-        run: ./gradlew assemblePreview
+        run: ./gradlew assemblePreview --continue
 
       - name: Collect APKs
         run: |

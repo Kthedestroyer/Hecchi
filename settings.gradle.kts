@@ -44,13 +44,14 @@ plugins {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "Aniyomi"
+rootProject.name = "TVyomi"
 include(":app")
 include(":core-metadata")
 include(":core:archive")
 include(":core:common")
 include(":data")
 include(":domain")
+include(":flexible-adapter")
 include(":i18n")
 include(":i18n-aniyomi")
 include(":macrobenchmark")
