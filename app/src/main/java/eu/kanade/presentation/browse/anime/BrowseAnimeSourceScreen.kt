@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.anime
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -13,6 +14,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -46,6 +50,7 @@ fun BrowseAnimeSourceContent(
     displayMode: LibraryDisplayMode,
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
+    gridFocusRequester: FocusRequester? = null,
     onWebViewClick: () -> Unit,
     onHelpClick: () -> Unit,
     onLocalAnimeSourceHelpClick: () -> Unit,
@@ -118,6 +123,40 @@ fun BrowseAnimeSourceContent(
         return
     }
 
+    // One focus group for the results: entering it with the remote lands on the last focused item, or the first one
+    Box(
+        modifier = if (gridFocusRequester != null) {
+            Modifier
+                .focusRequester(gridFocusRequester)
+                .focusRestorer()
+        } else {
+            Modifier
+        },
+    ) {
+        BrowseAnimeSourceResults(
+            animeList = animeList,
+            columns = columns,
+            entries = entries,
+            topBarHeight = topBarHeight,
+            displayMode = displayMode,
+            contentPadding = contentPadding,
+            onAnimeClick = onAnimeClick,
+            onAnimeLongClick = onAnimeLongClick,
+        )
+    }
+}
+
+@Composable
+private fun BrowseAnimeSourceResults(
+    animeList: LazyPagingItems<StateFlow<Anime>>,
+    columns: GridCells,
+    entries: Int,
+    topBarHeight: Int,
+    displayMode: LibraryDisplayMode,
+    contentPadding: PaddingValues,
+    onAnimeClick: (Anime) -> Unit,
+    onAnimeLongClick: (Anime) -> Unit,
+) {
     when (displayMode) {
         LibraryDisplayMode.ComfortableGrid -> {
             BrowseAnimeSourceComfortableGrid(
